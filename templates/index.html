@@ -5,12 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>えほんづくりナビゲーター | 公開版</title>
 <link rel="stylesheet" href="/static/style.css">
+{% if has_react %}
+<link rel="stylesheet" href="/static/react-editor.css">
+<script type="module" src="/static/react-editor.js"></script>
+{% else %}
 <script type="module" src="/static/editor.mjs"></script>
+{% endif %}
 </head>
 <body>
 <header><p>ワークショップ · 公開版</p><h1>えほんづくりナビゲーター</h1></header>
 <main>
 <p>{% if live %}AI モード：入力したお話・絵の指示を OpenAI に送ります。{% else %}見本モード：架空の物語と図形を使った絵。外部への送信はありません。{% endif %} 名前や住所は書かないでください。</p>
+{% if has_react %}
+<div id="react-editor"></div>
+{% else %}
 <section aria-labelledby="draft-heading">
 <h2 id="draft-heading">おはなしの たね</h2>
 <label>タイトル<input id="title" maxlength="60" value="もりの おとしもの"></label>
@@ -28,6 +36,7 @@
 </div>
 </section>
 <p id="status" role="status"></p>
+{% endif %}
 </main>
 </body>
 </html>

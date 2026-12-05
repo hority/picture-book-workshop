@@ -2,6 +2,7 @@ import base64
 import binascii
 import io
 import os
+from pathlib import Path
 from types import SimpleNamespace as NS
 
 from flask import Flask, abort, render_template, request
@@ -34,7 +35,9 @@ def plain(value, limit):
 
 @app.get('/')
 def index():
-    return render_template('index.html', live=bool(os.getenv('OPENAI_API_KEY')))
+    static = Path(app.static_folder)
+    has_react = all((static / name).is_file() for name in ('react-editor.js', 'react-editor.css'))
+    return render_template('index.html', live=bool(os.getenv('OPENAI_API_KEY')), has_react=has_react)
 
 @app.post('/api/story')
 def draft():
