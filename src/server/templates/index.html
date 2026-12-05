@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="stylesheet" href="{{url_for('aibook.index')}}static/css/main.css">
+    <title>AI活用てづくりえほんワークショップ</title>
+</head>
+<body>
+    <script>
+        window["url_prefix"] = '{{url_prefix}}';
+        window["hide_page_controls"] = {{ 'true' if hide_page_controls else 'false' }};
+    </script>
+    <div id="contents" class="app-container"></div>
+    <script src="{{url_for('aibook.index')}}static/index.js"></script>
+</body>
+</html>

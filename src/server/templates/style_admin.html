@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <title>画像スタイル管理</title>
+    <style>
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            inset: 0;
+            min-height: 100svh;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            width: 500px;
+            max-width: 95%;
+            margin: 5% auto;
+            position: relative;
+            max-height: 90svh;
+            overflow-y: auto;
+        }
+        @media (max-width: 640px) {
+            th { display: none; }
+            table, tbody, tr, td { display: block; width: 100%; }
+            tr { margin-bottom: 0.5rem; border: 1px solid #ddd; border-radius: 0.5rem; overflow: hidden; }
+            td { display: flex; justify-content: space-between; padding: 0.5rem; border: none; border-bottom: 1px solid #eee; }
+            td:last-child { border-bottom: none; }
+            td::before { content: attr(data-label); font-weight: 600; margin-right: 0.5rem; }
+        }
+    </style>
+</head>
+<body class="min-h-[100svh] flex flex-col">
+    <div class="p-4 flex justify-between items-center border-b">
+        <h1 class="text-xl font-bold">画像スタイル管理</h1>
+        <a href="/" class="text-blue-500 hover:underline">管理画面に戻る</a>
+    </div>
+
+    <div class="p-4 flex-1 overflow-y-auto">
+        <button class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded" onclick="openCreateModal()">新しいスタイルを追加</button>
+
+        <table id="stylesTable" class="min-w-full text-sm mt-4">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>名前</th>
+                    <th>プロンプト追加文</th>
+                    <th>画像</th>
+                    <th>有効</th>
+                    <th>並び順</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="stylesTableBody"></tbody>
+        </table>
+    </div>
+
+    <!-- Modal -->
+    <div id="styleModal" class="modal">
+        <div class="modal-content">
+            <button class="absolute top-2 right-3 text-2xl" onclick="closeModal()">&times;</button>
+            <h2 id="modalTitle" class="text-lg font-bold mb-2">スタイル追加</h2>
+            <form id="styleForm" class="space-y-4">
+                <div class="flex flex-col gap-1">
+                    <label for="styleName" class="font-semibold">名前:</label>
+                    <input type="text" id="styleName" required class="border rounded p-2">
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="stylePrompt" class="font-semibold">プロンプト追加文:</label>
+                    <textarea id="stylePrompt" rows="3" class="border rounded p-2"></textarea>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="font-semibold">画像:</label>
+                    <div id="currentImagePreview" class="mb-2"></div>
+                    <input type="file" id="styleImageFile" accept="image/*" onchange="previewImage(this)">
+                    <small class="text-gray-600">推奨サイズ: 128x128px、正方形の画像をアップロードしてください</small>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="styleImageUrl" class="font-semibold">画像URL (手動設定、オプション):</label>
+                    <input type="url" id="styleImageUrl" class="border rounded p-2">
+                    <small class="text-gray-600">上でファイルアップロードした場合は自動で設定されます</small>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="styleSortOrder" class="font-semibold">並び順:</label>
+                    <input type="number" id="styleSortOrder" value="0" class="border rounded p-2">
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="styleIsActive" checked>
+                    <label for="styleIsActive">有効</label>
+                </div>
+                <div class="flex gap-4 justify-end">
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">保存</button>
+                    <button type="button" onclick="closeModal()" class="bg-gray-300 hover:bg-gray-400 py-2 px-4 rounded">キャンセル</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentEditingId = null;
+
+        async function loadStyles() {
+            try {
+                const response = await fetch('/api/admin/image-styles');
+                const styles = await response.json();
+                
+                const tbody = document.getElementById('stylesTableBody');
+                tbody.innerHTML = '';
+                
+                styles.forEach(style => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b md:table-row block';
+                    const imageDisplay = style.image_url
+                        ? `<img src="${style.image_url}" style="width: 32px; height: 32px; object-fit: cover; border-radius: 4px;" onerror="this.style.display='none'">`
+                        : '<span style="color: #999;">なし</span>';
+
+                    row.innerHTML = `
+                        <td data-label="ID" class="px-2 py-1">${style.id}</td>
+                        <td data-label="名前" class="px-2 py-1">${style.name}</td>
+                        <td data-label="プロンプト追加文" class="px-2 py-1">${style.prompt_addition}</td>
+                        <td data-label="画像" class="px-2 py-1">${imageDisplay}</td>
+                        <td data-label="有効" class="px-2 py-1">${style.is_active ? '有効' : '無効'}</td>
+                        <td data-label="並び順" class="px-2 py-1">${style.sort_order}</td>
+                        <td data-label="操作" class="px-2 py-1 space-x-2">
+                            <button class="text-blue-600 hover:underline" onclick="editStyle(${style.id})">編集</button>
+                            <button class="text-red-600 hover:underline" onclick="deleteStyle(${style.id})">削除</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Failed to load styles:', error);
+                alert('スタイルの読み込みに失敗しました');
+            }
+        }
+
+        function openCreateModal() {
+            currentEditingId = null;
+            document.getElementById('modalTitle').textContent = 'スタイル追加';
+            document.getElementById('styleForm').reset();
+            document.getElementById('styleIsActive').checked = true;
+            document.getElementById('styleModal').style.display = 'block';
+        }
+
+        async function editStyle(id) {
+            try {
+                const response = await fetch('/api/admin/image-styles');
+                const styles = await response.json();
+                const style = styles.find(s => s.id === id);
+                
+                if (!style) {
+                    alert('スタイルが見つかりません');
+                    return;
+                }
+                
+                currentEditingId = id;
+                document.getElementById('modalTitle').textContent = 'スタイル編集';
+                document.getElementById('styleName').value = style.name;
+                document.getElementById('stylePrompt').value = style.prompt_addition;
+                document.getElementById('styleImageUrl').value = style.image_url || '';
+                document.getElementById('styleSortOrder').value = style.sort_order;
+                document.getElementById('styleIsActive').checked = style.is_active;
+                
+                // 既存画像のプレビューを表示
+                const preview = document.getElementById('currentImagePreview');
+                preview.innerHTML = '';
+                if (style.image_url) {
+                    const img = document.createElement('img');
+                    img.src = style.image_url;
+                    img.style.maxWidth = '128px';
+                    img.style.maxHeight = '128px';
+                    img.style.border = '1px solid #ddd';
+                    img.style.borderRadius = '4px';
+                    preview.appendChild(img);
+                    
+                    const label = document.createElement('div');
+                    label.textContent = '現在の画像:';
+                    label.style.fontSize = '12px';
+                    label.style.color = '#666';
+                    label.style.marginBottom = '5px';
+                    preview.insertBefore(label, img);
+                }
+                
+                document.getElementById('styleModal').style.display = 'block';
+            } catch (error) {
+                console.error('Failed to load style for editing:', error);
+                alert('スタイルの読み込みに失敗しました');
+            }
+        }
+
+        async function deleteStyle(id) {
+            if (!confirm('このスタイルを削除しますか？')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/admin/image-styles/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    loadStyles();
+                } else {
+                    alert('削除に失敗しました');
+                }
+            } catch (error) {
+                console.error('Failed to delete style:', error);
+                alert('削除に失敗しました');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('styleModal').style.display = 'none';
+            document.getElementById('currentImagePreview').innerHTML = '';
+            document.getElementById('styleImageFile').value = '';
+        }
+
+        function previewImage(input) {
+            const preview = document.getElementById('currentImagePreview');
+            preview.innerHTML = '';
+            
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.style.maxWidth = '128px';
+                    img.style.maxHeight = '128px';
+                    img.style.border = '1px solid #ddd';
+                    img.style.borderRadius = '4px';
+                    preview.appendChild(img);
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        async function uploadStyleImage(styleId, file) {
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            try {
+                const response = await fetch(`/api/admin/image-styles/${styleId}/upload-image`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    // newer API returns absolute URL in image_url
+                    return result.image_url || (result.style && result.style.image_url);
+                } else {
+                    throw new Error('Upload failed');
+                }
+            } catch (error) {
+                console.error('Failed to upload image:', error);
+                throw error;
+            }
+        }
+
+        document.getElementById('styleForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                name: document.getElementById('styleName').value,
+                prompt_addition: document.getElementById('stylePrompt').value,
+                image_url: document.getElementById('styleImageUrl').value || null,
+                sort_order: parseInt(document.getElementById('styleSortOrder').value),
+                is_active: document.getElementById('styleIsActive').checked
+            };
+            
+            try {
+                let response;
+                let styleId = currentEditingId;
+                
+                // まずスタイルを保存
+                if (currentEditingId) {
+                    response = await fetch(`/api/admin/image-styles/${currentEditingId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    response = await fetch('/api/admin/image-styles', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    if (response.ok) {
+                        const newStyle = await response.json();
+                        styleId = newStyle.id;
+                    }
+                }
+                
+                if (!response.ok) {
+                    alert('保存に失敗しました');
+                    return;
+                }
+                
+                // 画像がアップロードされている場合は、画像をアップロード
+                const imageFile = document.getElementById('styleImageFile').files[0];
+                if (imageFile && styleId) {
+                    try {
+                        const uploadedUrl = await uploadStyleImage(styleId, imageFile);
+                        // 自動的にURL欄を更新しプレビューを表示
+                        const urlInput = document.getElementById('styleImageUrl');
+                        urlInput.value = uploadedUrl;
+                        const preview = document.getElementById('currentImagePreview');
+                        preview.innerHTML = '';
+                        const img = document.createElement('img');
+                        img.src = uploadedUrl;
+                        img.style.maxWidth = '128px';
+                        img.style.maxHeight = '128px';
+                        img.style.border = '1px solid #ddd';
+                        img.style.borderRadius = '4px';
+                        preview.appendChild(img);
+                    } catch (error) {
+                        alert('画像のアップロードに失敗しました: ' + error.message);
+                        // 画像アップロードが失敗してもスタイル自体は保存されているので続行
+                    }
+                }
+                
+                closeModal();
+                loadStyles();
+            } catch (error) {
+                console.error('Failed to save style:', error);
+                alert('保存に失敗しました');
+            }
+        });
+
+        // Load styles on page load
+        loadStyles();
+    </script>
+</body>
+</html>

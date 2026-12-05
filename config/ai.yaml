@@ -1,0 +1,25 @@
+ai:
+  text:
+    provider: openai
+    timeout_seconds: 60
+    max_output_tokens: null
+    openai:
+      api_key: ${OPENAI_API_KEY}
+      base_url: https://api.openai.com/v1
+      model: gpt-6-luna
+      reasoning_effort: none
+    groq:
+      api_key: ${GROQ_API_KEY}
+      base_url: https://api.groq.com/openai/v1
+      model: openai/gpt-oss-120b
+  media:
+    provider: openai
+    timeout_seconds: 60
+    openai:
+      api_key: ${OPENAI_API_KEY}
+      base_url: https://api.openai.com/v1
+      image_model: gpt-image-2
+      gpt_image_quality: low
+      tts_model: gpt-4o-mini-tts
+      stt_model: gpt-4o-transcribe
+

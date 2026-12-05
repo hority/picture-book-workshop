@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <title>API Usage Summary</title>
+</head>
+<body class="min-h-screen flex flex-col">
+    <div class="p-4 flex justify-between items-center border-b">
+        <h1 class="text-xl font-bold">API Usage Summary</h1>
+        <a href="{{ url_for('aibook.index') }}" class="text-blue-500 hover:underline">従来の管理画面に戻る</a>
+    </div>
+    <div class="p-4 flex flex-col gap-4 flex-1 overflow-y-auto">
+        <form method="get" class="flex flex-col sm:flex-row gap-4 items-start">
+            <label class="flex flex-col text-sm">
+                <span class="mb-1">開始日</span>
+                <input type="date" name="start" value="{{ start }}" class="border rounded p-2">
+            </label>
+            <label class="flex flex-col text-sm">
+                <span class="mb-1">終了日</span>
+                <input type="date" name="end" value="{{ end }}" class="border rounded p-2">
+            </label>
+            <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded self-end sm:self-auto">集計</button>
+        </form>
+        <div class="text-right font-bold">期間合計: ${{ '%.4f'|format(total_cost) }}</div>
+        <table class="min-w-full text-sm">
+            <thead>
+                <tr class="border-b">
+                    <th class="px-2 py-1 text-left">ユーザー</th>
+                    <th class="px-2 py-1 text-left">モデル</th>
+                    <th class="px-2 py-1 text-right">入力</th>
+                    <th class="px-2 py-1 text-right">出力</th>
+                    <th class="px-2 py-1 text-right">コスト($)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary %}
+                <tr class="border-b">
+                    <td class="px-2 py-1">{{ row.user_id }}</td>
+                    <td class="px-2 py-1">{{ row.model }}</td>
+                    <td class="px-2 py-1 text-right">{{ row.prompt_tokens }}</td>
+                    <td class="px-2 py-1 text-right">{{ row.completion_tokens }}</td>
+                    <td class="px-2 py-1 text-right">{{ '%.4f'|format(row.cost) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

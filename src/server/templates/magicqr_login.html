@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <title>てづくりえほんワークショップ</title>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 text-center">
+    <h1 class="text-2xl font-bold mb-4">てづくりえほんワークショップ</h1>
+    {% if title %}<h2 class="text-xl mb-2">{{ title }}</h2>{% endif %}
+    {% if error %}<div class="text-red-600 mb-2">{{ error }}</div>{% endif %}
+    {% if start and end %}
+    <div class="mb-2 text-sm">このQRコードは {{ start }} から {{ end }} まで使えます</div>
+    {% endif %}
+    <p class="mb-4">おなまえをおしえてね<br><span class="text-sm">Please tell me your name</span></p>
+    <form method="post" class="flex flex-col items-center gap-2 w-full max-w-xs">
+        <input type="text" name="name" autofocus required class="border rounded p-2 w-full">
+        <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded w-full">OK</button>
+    </form>
+</body>
+</html>

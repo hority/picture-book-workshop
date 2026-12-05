@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>AI活用てづくりえほんワークショップ</title>
+    <style>
+        /* reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial Rounded MT Bold', 'Arial', sans-serif;
+        }
+        /* error message */
+        .error_message {
+            color: red;
+            font-size: 18px;
+            margin: 10px 0;
+        }
+        /* title */
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            margin: 20px 0;
+            color: #333;
+        }
+        /* login panel */
+        form {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        /* input */
+        input {
+            margin: 15px;
+            padding: 12px;
+            width: 280px;
+            max-width: 90vw;
+            border-radius: 10px;
+            border: 2px solid #4a90e2;
+            font-size: 20px;
+        }
+        /* labels */
+        .input-label {
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: -10px;
+        }
+        /* submit button */
+        input[type="submit"] {
+            width: 150px;
+            max-width: 90vw;
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 22px;
+            padding: 12px;
+            margin-top: 20px;
+            transition: background-color 0.3s;
+            min-height: 48px;
+        }
+        input[type="submit"]:hover {
+            background-color: #3a80d2;
+        }
+        /* login panel */
+        .login_panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100vh;
+            height: 100svh; /* Small viewport height - prevents scrolling on mobile */
+            background-color: #f9f9f9;
+            padding: 20px;
+        }
+        
+        /* Mobile responsive styles */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 24px;
+                margin: 15px 0;
+                text-align: center;
+                line-height: 1.3;
+            }
+            
+            /* Horizontal layout for form fields on mobile */
+            .form-row {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                max-width: 320px;
+                margin: 10px 0;
+                gap: 12px;
+            }
+            
+            .form-row .input-label {
+                font-size: 16px;
+                margin-bottom: 0;
+                text-align: left;
+                min-width: 80px;
+                flex-shrink: 0;
+            }
+            
+            .form-row input {
+                width: 100%;
+                margin: 0;
+                padding: 16px;
+                font-size: 18px;
+                min-height: 48px;
+                flex: 1;
+            }
+            
+            input[type="submit"] {
+                width: 100%;
+                max-width: 320px;
+                padding: 16px;
+                font-size: 20px;
+                margin-top: 25px;
+                min-height: 54px;
+            }
+            
+            .login_panel {
+                padding: 15px;
+                justify-content: flex-start;
+                padding-top: 50px;
+            }
+            
+            .login_panel img {
+                width: 250px !important;
+                max-width: 80vw;
+                height: auto;
+            }
+            
+            .error_message {
+                font-size: 16px;
+                margin: 15px 0;
+                text-align: center;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 20px;
+                margin: 10px 0;
+            }
+            
+            input {
+                font-size: 16px;
+                padding: 18px;
+            }
+            
+            .input-label {
+                font-size: 16px;
+            }
+            
+            input[type="submit"] {
+                font-size: 18px;
+                padding: 18px;
+            }
+            
+            .login_panel img {
+                width: 200px !important;
+                max-width: 75vw;
+            }
+        }
+    </style>
+    <script>
+        // focus on input
+        window.onload = function() {
+            document.getElementsByName("userid")[0].focus();
+        }
+    </script>
+</head>
+<body>
+    <script>
+            window["url_prefix"] = '{{url_prefix}}';
+    </script>
+    <div
+        class="login_panel"
+    >
+	<img src="{{url_for('aibook.index')}}static/images/logo.svg"
+	     width="300px" 
+	/>
+        <h1>AI活用てづくりえほんワークショップ</h1>
+        <form action="{{url_for('aibook.login')}}" method="post">
+            <div class="form-row">
+                <div class="input-label">ユーザーID</div>
+                <input type="text" name="userid" placeholder="ここに入力してね">
+            </div>
+            <div class="form-row">
+                <div class="input-label">パスワード</div>
+                <input type="password" name="password" placeholder="ここに入力してね">
+            </div>
+            <!-- error message -->
+            {% if error_message %}
+            <p
+                class="error_message"
+            >{{error_message}}</p>
+            {% endif %}
+            <input type="submit" value="ログイン">
+        </form>
+    </div>
+</body>
+</html>

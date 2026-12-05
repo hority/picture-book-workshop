@@ -1,38 +1,39 @@
-# えほんづくりナビゲーター：ワークショップ公開版
+# えほんづくりナビゲーター
 
-低学年向けの絵本づくりワークショップで使ったアプリから、絵本作成フォーム・本文編集・画像生成ダイアログなどの React UI と、物語生成・画像プロンプト・PDF 組版の実装を抜き出した公開版です。運用中のアプリとは独立しています。
+子ども向け絵本づくりワークショップで使用した React / Flask アプリの公開用スナップショットです。元の編集 UI、アカウントとワークショップ QR、参加者による利用同意、AI 生成、PDF・動画の機能を残し、環境固有の値と実際の参加者データは含めていません。
 
-主人公・タイトル・あらすじから4ページの下書きを作り、本文を編集し、表紙や本文に絵を付けて A4 縦・横 PDF を作れます。
+## ローカル起動
 
-![見本モードで生成したA4 PDFの表紙](docs/sample-cover.png)
-
-*公開版の見本モードで出力した表紙。参加者の作品は使用していません。*
-
-## 起動
-
-Python 3.11 以降、React 画面のビルドには Node.js 22 以降。以下を実行し、`http://127.0.0.1:8000` を開きます。
+Python 3.11 以降、Node.js 22 以降、ffmpeg（動画出力のみ）が必要です。
 
 ```sh
-(cd client && npm ci && npm run build)
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m flask --app app run --host 127.0.0.1 --port 8000
+cd src
+sh setup.sh
+# src/.env の SECRET_KEY に、端末で生成したランダムな値を設定する
+.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(48))'
+.venv/bin/python manage.py init-db
+.venv/bin/python run_dev.py
 ```
 
-React ビルドを省略すると、同じ機能を試せる簡易画面で起動します。
+`http://127.0.0.1:5000` を開き、`admin` と初期化時に端末入力した管理者パスワードでログインします。初期化は空 DB 専用で既存データを削除しません。追加の個別アカウントは `manage.py create-users --user-count N` で作れます。出力される個別パスワードは安全に扱い、ログやリポジトリに保存しないでください。
 
-API キーなしでは架空の見本ストーリーと図形の絵が使われます。生成文は入力に応じて変化しませんが、編集と PDF は動作します。初期インストール後はオフラインで動きます。
+AI と画像・音声は元の API アダプターを実行します。必要なサービスキーだけを `src/.env` に設定してください。キーを設定すると入力や画像が選んだサービスに送られ、料金が発生することがあります。公開データを使う場合も本人の同意と組織の運用ルールを確認してください。
 
-自分のローカル端末で実際に生成を試す場合は、環境変数 `OPENAI_API_KEY` を設定して起動し直してください。このモードでは本文案・プロンプトが OpenAI に送られ、API 利用料が発生し得ます。実際の参加者の名前や作品は入力しないでください。モデルは `PICTUREBOOK_TEXT_MODEL`・`PICTUREBOOK_IMAGE_MODEL` で変更できます。共有サーバーへの公開を想定した認証・利用制限はありません。
+## 運用設定
 
-## 元の実装と変更点
-
-- 元の `src/server/services/{story_service,picturebook_prompts,ai_media}.py` を `upstream/server/services/` にそのまま収録。物語生成には元の構造化応答と検証を使用し、AI モードの画像には元のプロンプトとメディアクライアントを使用します。
-- 元の `src/server/print_service.py` の A4 縦・横レイアウト、禁則処理、表紙・ページ描画を使用。DB・セッション依存を引数に置き換え、配布フォントの代わりに ReportLab の日本語 CID フォントを使用します（閲覧環境によって字形が異なります）。
-- 元の React 管理・表示シェル全体ではなく、作成、タイトル変更、本文変更、画像生成の編集部品と Recoil 状態管理を収録。ローカル向け画面シェル・HTTP アダプターを追加。元のログイン、管理、DB、ワークショップ QR、参加者コンテンツ、動画、読み上げ、画像編集、本文 AI 書き換え、外部画像と元のフォント、アクセス・利用量管理、インフラ設定と Git 履歴は含めません。編集中の内容はサーバーで保存しません。
-- MIT License。本体から抜粋したファイルの元の著作権は `LICENSE` に記載しています。
+- `src/.env.example` の項目を参照してください。SQLite が既定です。PostgreSQL を使う場合は対応ドライバーを別途導入し、自分の `DATABASE_URL` を設定します。
+- 文字・画像・音声の既定値は `config/ai.yaml` にあり、キーは環境変数で渡します。モデルの利用可否はサービス側の権限に依存します。
+- PDF の日本語フォントは同梱していません。必要なら `PDF_FONT_PATH` に利用許諾済みの TTF を指定してください。未指定時は ReportLab の日本語 CID フォントを使います。
+- 動画には ffmpeg と日本語フォントを用意し、必要に応じて `FONTS_DIR` と `SUBTITLE_FONT_NAME` を設定してください。
+- ローカル用サーバーはループバックのみ、デバッガーなしで起動します。ネットに公開する運用は別途 TLS、アクセス制御、データ保存と監査、外部 API 予算制限を設計してください。定期的なログや DB の持ち込みは不要です。
 
 ## テスト
 
-`python -m unittest -v` で、キーなしの公開版に対する下書き・絵・編集後の縦横 PDF、想定外入力のチェックを実行します。API キーを使ったライブ生成はこのテストでは実行しません。
+```sh
+cd src
+.venv/bin/python -m pip install -r requirements-test.txt
+.venv/bin/python ../scripts/run_offline_tests.py
+(cd client && npm run build:prod)
+```
+
+オフラインテストは一時 DB と通信を止めた Python 環境で動きます。MIT ライセンスは `LICENSE` を参照してください。

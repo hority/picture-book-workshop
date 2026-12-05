@@ -1,0 +1,24 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>作品の二次利用同意</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;color:#17233a}table{border-collapse:collapse;width:100%}td,th{padding:10px;border:1px solid #ccd3df;text-align:left;vertical-align:top}.scroll{overflow:auto}.notice{padding:16px;background:#fff1d7;line-height:1.7}button,select{font:inherit;padding:8px}pre{white-space:pre-wrap;line-height:1.7}details{margin:12px 0}a{color:#174a7b}</style></head><body>
+<h1>作品の二次利用同意</h1>
+<p><a href="{{ url_for('aibook.magicqr_admin') }}">QR管理へ戻る</a> / <a href="{{ url_for('aibook.index') }}">管理画面へ戻る</a></p>
+<p class="notice">「同意あり」は法定代理人である旨の自己申告であり、本人確認済みではありません。公開前に保護者の意向・最新状態・作品内の個人情報を確認してください。未確認／不同意の作品は二次利用不可です。持ち帰りPDFの共有権限とは別です。既存作品に同意は自動付与されません。</p>
+<form method="get"><label>イベント <select name="event"><option value="">すべて</option>{% for event in events %}<option value="{{ event.key }}" {% if selected_event == event.key %}selected{% endif %}>{{ event.title or 'タイトルなし' }} (#{{ event.key }})</option>{% endfor %}</select></label> <button>絞り込む</button></form>
+<div class="scroll"><table><thead><tr><th>作品番号／タイトル</th><th>作者</th><th>二次利用</th><th>作成時の記録／最新記録</th><th>PDFと記録</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>#{{ row.book.key }} {{ row.book.title }}</td><td>{{ authors.get(row.book.user_key, '削除済み') }} (#{{ row.book.user_key }})</td><td><strong>{{ row.consent.status_label }}</strong></td><td>
+{% set original = row.consent.creation_declaration %}{% set latest = row.consent.latest_declaration %}
+{% if original %}作成時 #{{ original.record_id }} / {{ original.policy_version }}<br>{{ original.recorded_at }}{% else %}作成時の同意記録なし{% endif %}
+{% if latest %}<br>最新 #{{ latest.record_id }} / {{ labels[latest.decision] }}<br>{{ latest.recorded_at }}{% endif %}</td><td>
+<form method="post" action="{{ url_for('aibook.consent_pdf_export', key=row.book.key) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>PDF＋同意記録 ZIP</button></form></td></tr>{% endfor %}
+</tbody></table></div>
+<h2>作者・イベント別の選択履歴</h2>
+<p>申出を受けた場合のみ「撤回を記録」を使ってください。過去の記録は変更せず履歴として残します。</p>
+{% for record in declarations %}<details><summary>#{{ record.key }} {{ authors.get(record.user_key, '削除済み') }} / {{ record.event_title }} / {{ labels[record.decision] }} / {{ record.recorded_at }} UTC</summary>
+<p>作者 #{{ record.user_key }} / イベント #{{ record.qr_key }} / 文面版 {{ record.policy_version }} / 操作元 {{ record.source }} / 操作者 #{{ record.recorded_by_user_key }} / 法定代理人の自己申告 {{ 'あり' if record.guardian_attested else 'なし' }}（本人確認未実施）</p>
+<pre>{{ record.policy_text }}</pre>
+{% if record.decision == 'accepted' %}<form method="post" action="{{ url_for('aibook.consent_withdraw', key=record.key) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>申出に基づく撤回を記録</button></form>{% endif %}
+</details>{% endfor %}
+<h2>PDF書き出し履歴</h2>
+<p>保存したPDFのSHA-256で記録と照合できます。最新の利用可否は上の作品一覧を確認してください。</p>
+{% for export in exports %}<details><summary>作品 #{{ export.book_key }} / {{ export.recorded_at }} UTC</summary><p>出力ID {{ export.key }}<br>SHA-256 {{ export.pdf_sha256 }}</p><a href="{{ url_for('aibook.consent_export_record', export_id=export.key) }}">保存済みの書き出し記録 JSON</a></details>{% endfor %}
+</body></html>

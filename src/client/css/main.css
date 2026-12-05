@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+}
+
+/* Mobile-friendly viewport height classes that account for Safari toolbar */
+.h-screen-mobile {
+    height: 100vh;
+    height: 100svh; /* Small viewport height - ensures content fits when Safari UI is visible */
+}
+
+.min-h-screen-mobile {
+    min-height: 100vh;
+    min-height: 100svh; /* Small viewport height - ensures content fits when Safari UI is visible */
+}
+
+/* Header height for calculations */
+.app-header {
+    height: 4rem; /* Fixed header height accounting for padding and content */
+}
+
+/* Mobile-specific classes for the split layout using svh for better mobile browser support */
+.mobile-image-area {
+    height: calc((100svh - 4rem) * 0.6); /* Upper 60% of the screen below header */
+}
+
+.mobile-story-area {
+    height: calc((100svh - 4rem) * 0.4); /* Lower 40% of the screen below header */
+}
+
+/* Enable native scrolling on mobile devices */
+@media (max-width: 767px) {
+    html, body {
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: none;
+    }
+}
+
+*, *:before, *:after {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box
+}
+
+/* Disable iOS touch callout on text inputs */
+.no-touch-callout {
+    -webkit-touch-callout: none;
+}

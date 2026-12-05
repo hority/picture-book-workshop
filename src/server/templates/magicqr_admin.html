@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <title>Magic QR Code 管理</title>
+</head>
+<body class="min-h-screen flex flex-col">
+    <div class="p-4 flex justify-between items-center border-b">
+        <h1 class="text-xl font-bold">Magic QR Code 管理</h1>
+        <div class="flex gap-4">
+            <a href="{{ url_for('aibook.consent_admin') }}" class="text-blue-500 hover:underline">作品の二次利用同意・PDF記録</a>
+            <a href="{{ url_for('aibook.index') }}" class="text-blue-500 hover:underline">従来の管理画面に戻る</a>
+        </div>
+    </div>
+    <div class="p-4 flex flex-col gap-4 flex-1 overflow-y-auto">
+        <form method="post" class="flex flex-col sm:flex-row gap-4 items-start">
+            <label class="flex flex-col text-sm">
+                <span class="mb-1">タイトル</span>
+                <input type="text" name="title" class="border rounded p-2" required>
+            </label>
+            <label class="flex flex-col text-sm">
+                <span class="mb-1">開始日時</span>
+                <input type="datetime-local" name="start" class="border rounded p-2">
+            </label>
+            <label class="flex flex-col text-sm">
+                <span class="mb-1">終了日時</span>
+                <input type="datetime-local" name="end" class="border rounded p-2" required>
+            </label>
+            <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded self-end sm:self-auto">生成</button>
+        </form>
+        <ul class="space-y-6">
+        {% for qr in qrs %}
+            <li class="border rounded p-4">
+                <form method="post" action="{{ url_for('aibook.magicqr_update', key=qr.key) }}" class="space-y-2">
+                    <div class="flex flex-col sm:flex-row sm:items-end gap-2">
+                        <label class="flex flex-col text-sm">
+                            <span class="mb-1">タイトル</span>
+                            <input type="text" name="title" value="{{ qr.title }}" class="border rounded p-2">
+                        </label>
+                        <label class="flex flex-col text-sm">
+                            <span class="mb-1">開始</span>
+                            <input type="datetime-local" name="start" value="{{ qr.start_local }}" class="border rounded p-2">
+                        </label>
+                        <label class="flex flex-col text-sm">
+                            <span class="mb-1">終了</span>
+                            <input type="datetime-local" name="end" value="{{ qr.end_local }}" class="border rounded p-2">
+                        </label>
+                        <button type="submit" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">更新</button>
+                        <button type="button" onclick="confirmDelete({{ qr.key }})" class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">削除</button>
+                    </div>
+                </form>
+                <div class="mt-2 break-all">URL: <a href="{{ base_url }}{{ url_for('aibook.magic_qr', slug=qr.slug) }}" class="text-blue-600 hover:underline">{{ base_url }}{{ url_for('aibook.magic_qr', slug=qr.slug) }}</a></div>
+                <p><a href="{{ url_for('aibook.consent_admin', event=qr.key) }}">このイベントの同意状況・PDF記録</a></p>
+                <img src="data:image/png;base64,{{ qr.qr_image }}" alt="qr" class="w-40 h-40 my-2">
+                <ul class="space-y-2">
+                {% for u in qr.users %}
+                    <li class="border-t pt-2 text-sm break-all">
+                        {{ u.user_id }} / {{ u.password }} / {{ u.user.name }}{% if u.latest_title %} / {{ u.latest_title }}{% endif %}<br>
+                        <img src="data:image/png;base64,{{ u.login_qr_image }}" alt="login qr" width="100">
+                    </li>
+                {% endfor %}
+                </ul>
+            </li>
+        {% endfor %}
+        </ul>
+    </div>
+    <form id="delete-form" method="post"></form>
+    <script>
+    function confirmDelete(key){
+        const input = prompt('削除するにはDELETEと入力してください');
+        if(input === 'DELETE'){
+            const form = document.getElementById('delete-form');
+            form.action = '{{ url_for('aibook.magicqr_delete', key=0) }}'.replace('0', key);
+            form.submit();
+        }
+    }
+    </script>
+</body>
+</html>
+

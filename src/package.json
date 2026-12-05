@@ -1,0 +1,5 @@
+{
+    "scripts": {
+        "build": "./npmscripts/build.sh"
+    }
+}

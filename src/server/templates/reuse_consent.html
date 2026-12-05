@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>保護者の作品利用設定</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; color: #20344c; background: #f1f7fc; font-family: system-ui, sans-serif; }
+        main { width: min(100% - 32px, 860px); margin: 24px auto; }
+        .child-panel { padding: clamp(20px, 4vw, 36px); background: #fff; border: 3px solid #b3dbed; border-radius: 24px; word-break: keep-all; overflow-wrap: normal; }
+        .eyebrow { margin: 0 0 16px; color: #235773; font-size: 18px; font-weight: 700; }
+        h1 { margin: 0 0 20px; font-size: clamp(30px, 5.8vw, 44px); line-height: 1.5; letter-spacing: .02em; }
+        h1 span { display: block; }
+        .child-guide { margin: 0 0 20px; font-size: clamp(20px, 3.5vw, 24px); line-height: 1.8; }
+        .child-help { margin: 12px 0 0; font-size: 18px; line-height: 1.8; }
+        button, summary, a { -webkit-tap-highlight-color: transparent; }
+        button { display: block; width: 100%; min-height: 60px; padding: 16px 18px; border: 2px solid #245b7b; border-radius: 14px; background: white; color: #20344c; font: inherit; font-size: 18px; font-weight: 700; line-height: 1.7; white-space: normal; cursor: pointer; }
+        .child-continue { background: #fff2c7; border-color: #a77a12; color: #503900; font-size: clamp(20px, 3.5vw, 24px); }
+        .child-continue:hover { background: #ffe8a0; }
+        .guardian-panel { margin-top: 24px; padding: 0; border: 2px solid #c8d6e4; border-radius: 20px; background: white; }
+        summary { padding: 22px 24px; color: #234b69; font-size: 22px; line-height: 1.6; font-weight: 700; cursor: pointer; }
+        .guardian-content { padding: 0 clamp(18px, 4vw, 32px) 28px; font-size: 18px; line-height: 1.85; overflow-wrap: anywhere; }
+        h2 { margin: 0 0 16px; font-size: 24px; line-height: 1.6; }
+        .event { padding: 16px; background: #f2f6fa; border-radius: 12px; }
+        .parent-note { padding: 16px; border-left: 5px solid #6a91b5; background: #eef5fb; }
+        .policy p { margin: 20px 0; }
+        .policy p:first-child { font-weight: 700; }
+        .version { font-size: 16px; color: #52647a; }
+        .guardian-check { display: flex; align-items: flex-start; gap: 12px; margin: 24px 0; padding: 18px; border: 2px solid #c4d6e6; border-radius: 14px; cursor: pointer; }
+        input[type=checkbox] { width: 24px; height: 24px; flex: 0 0 24px; margin: 5px 0 0; accent-color: #174a7b; }
+        .guardian-actions { display: grid; gap: 14px; }
+        .accept { background: #174a7b; color: white; }
+        .accept:hover { background: #103858; }
+        .error { padding: 16px; color: #8e1919; background: #fff0ed; border: 2px solid #c35245; border-radius: 12px; font-weight: 700; }
+        .error:focus { outline: 3px solid #b04712; outline-offset: 4px; }
+        .footer { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 18px 0; }
+        .footer a { display: inline-flex; align-items: center; min-height: 48px; color: #214f72; font-size: 18px; line-height: 1.7; }
+        button:focus-visible, summary:focus-visible, a:focus-visible, input:focus-visible { outline: 4px solid #b04712; outline-offset: 4px; }
+        @media (max-width: 375px) {
+            main { width: calc(100% - 24px); margin: 12px auto; }
+            .child-panel { padding: 18px; border-radius: 18px; }
+            .eyebrow { font-size: 17px; }
+            h1 { font-size: 30px; letter-spacing: 0; }
+            summary { padding: 20px 18px; font-size: 21px; }
+            .guardian-content { padding: 0 16px 24px; }
+            .guardian-check { padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <section class="child-panel" aria-labelledby="child-heading">
+        <p class="eyebrow">えほんを つくる まえに</p>
+        <h1 id="child-heading"><span>おうちの ひとに</span><span>みせてね</span></h1>
+        <p class="child-guide">おうちの ひとが いない ときは、<br>この ぼたんを おしてね。</p>
+        <form method="post" aria-label="いまは かくにん できない とき">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="policy_version" value="{{ version }}">
+            <button class="child-continue" name="decision" value="unknown">いまは かくにん できない</button>
+        </form>
+        <p class="child-help">だいじょうぶ。<br>そのまま えほんを つくれるよ。</p>
+    </section>
+
+    <details class="guardian-panel" {% if error %}open{% endif %}>
+        <summary>ここからは保護者の方へ</summary>
+        <div class="guardian-content">
+            <h2>作品の二次利用について（任意）</h2>
+            <p class="parent-note">保護者（親権者等の法定代理人）の方が、以下の内容をご確認のうえ操作してください。同意しなくても、イベント参加・絵本作成・持ち帰りPDFを利用できます。</p>
+            <p class="event">イベント：{{ event_title }}<br>作者：{{ author }}</p>
+            {% if current %}<p>現在の選択：<strong>{{ labels[current.decision] }}</strong><br>文面版 {{ current.policy_version }}</p>{% endif %}
+            {% if error %}<p id="consent-error" class="error" role="alert" tabindex="-1">{{ error }}</p>{% endif %}
+            <div class="policy">{% for paragraph in policy.split('\n') %}<p>{{ paragraph }}</p>{% endfor %}</div>
+            <p class="version">文面版：{{ version }}</p>
+            <form method="post" aria-label="保護者による作品利用の選択">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="policy_version" value="{{ version }}">
+                <label class="guardian-check"><input type="checkbox" name="guardian_attested" value="yes"><span>私はこの作者の親権者等、作品の利用を許諾できる法定代理人です。上記内容とお子さまの意向を確認しました。</span></label>
+                <div class="guardian-actions">
+                    <button class="accept" name="decision" value="accepted">保護者として同意して続ける</button>
+                    <button name="decision" value="declined">同意せずに続ける／同意を撤回する</button>
+                </div>
+            </form>
+        </div>
+    </details>
+    <nav class="footer" aria-label="そのほかの そうさ">
+        <a href="{{ url_for('aibook.index') }}">せんたくを かえずに もどる</a>
+        <a href="{{ url_for('aibook.logout') }}">さくしゃを かえる</a>
+    </nav>
+</main>
+{% if error %}
+<script>
+    const consentError = document.getElementById('consent-error');
+    if (consentError) {
+        consentError.focus({ preventScroll: true });
+        consentError.scrollIntoView({ block: 'center' });
+    }
+</script>
+{% endif %}
+</body>
+</html>
